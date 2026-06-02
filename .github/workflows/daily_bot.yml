@@ -1,0 +1,49 @@
+name: 🤖 Ausbildung Bot – Tägliche Suche
+
+on:
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+
+jobs:
+  ausbildung-suche:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: 📥 Code herunterladen
+        uses: actions/checkout@v4
+      
+      - name: 🐍 Python einrichten
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      
+      - name: 📦 Pakete installieren
+        run: |
+          pip install requests beautifulsoup4 lxml
+      
+      - name: 💾 Tracking-Daten wiederherstellen
+        uses: actions/cache@v4
+        with:
+          path: data/beworben.json
+          key: bewerbungen-cache-${{ github.run_number }}
+          restore-keys: |
+            bewerbungen-cache-
+      
+      - name: 🚀 Bot ausführen
+        env:
+          SMTP_HOST: smtp.gmail.com
+          SMTP_PORT: 465
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+        run: |
+          python scripts/scraper.py
+      
+      - name: 💾 نتایج ذخیره
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bewerbungen-${{ github.run_number }}
+          path: |
+            data/beworben.json
+          retention-days: 90
