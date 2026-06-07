@@ -48,21 +48,40 @@ REGIONEN = [
     "Österreich",
 ]
 
-# فقط این کلمات در عنوان آگهی مجازند
+# فقط آگهی‌هایی که این کلمات رو دارن قبول میشن
 IT_KEYWORDS = [
-    "informatiker", "it-", "it ", "cyber", "netzwerk", "software",
-    "systemintegration", "anwendungsentwicklung", "systemelektroniker",
-    "digitalisierung", "fachinformatik"
+    "fachinformatiker", "it-systemelektroniker", "cyber security",
+    "netzwerktechniker", "systemintegration", "anwendungsentwicklung",
+    "fachinformatik", "it-kaufmann", "informatikkaufmann"
 ]
 KFZ_KEYWORDS = [
-    "kfz", "kraftfahrzeug", "mechatroniker", "mechatronik", "automobil", "fahrzeug"
+    "kfz-mechatroniker", "kfz mechatroniker", "kraftfahrzeugmechatroniker",
+    "mechatroniker", "kfz-technik"
+]
+
+# این کلمات باعث رد شدن آگهی میشن — حتی اگه بالا match شده باشه
+BLACKLIST = [
+    "bankkaufmann", "einzelhandel", "verkäufer", "handelsfachwirt",
+    "drogist", "hörakustiker", "fleisch", "bäcker", "friseur",
+    "versicherung", "logistik", "kaufmann", "bürokaufmann",
+    "industriekaufmann", "groß", "außenhandel", "spedition",
+    "tourismus", "hotelfach", "koch", "gastronomie", "pflege",
+    "medizin", "zahnarzt", "apotheke", "erzieher", "sozial"
 ]
 
 def ist_relevant(titel):
     titel_lower = titel.lower()
+    
+    # اول چک کن blacklist نباشه
+    for b in BLACKLIST:
+        if b in titel_lower:
+            return False
+    
+    # بعد چک کن keyword داشته باشه
     for k in IT_KEYWORDS + KFZ_KEYWORDS:
         if k in titel_lower:
             return True
+    
     return False
 
 def scrape_ausbildung_de(suchbegriff, region="Deutschland"):
@@ -256,7 +275,7 @@ def tages_report_senden(gesendete, bereit, smtp_config):
         print("Keine neuen Stellen heute.")
         return
     html = f"""<html><body style="font-family:Arial,sans-serif;max-width:800px;margin:0 auto;">
-<h2 style="color:#1a5276;">🤖 Ausbildung Bot – {datetime.now().strftime('%d.%m.%Y')}</h2>
+<h2 style="color:#1a5276;">🤖 AzubiBot – {datetime.now().strftime('%d.%m.%Y')}</h2>
 <div style="background:#eafaf1;padding:15px;border-radius:8px;">
 <b>✅ Automatisch gesendet:</b> {len(gesendete)}<br>
 <b>🖱️ Bereit zum Submit:</b> {len(bereit)}
@@ -279,7 +298,7 @@ def tages_report_senden(gesendete, bereit, smtp_config):
         msg = MIMEMultipart("alternative")
         msg["From"] = smtp_config["user"]
         msg["To"] = BEWERBER["email"]
-        msg["Subject"] = f"🤖 Bot – {len(bereit)} neue IT/Kfz Stellen ({datetime.now().strftime('%d.%m')})"
+        msg["Subject"] = f"🤖 AzubiBot – {len(bereit)} neue IT/Kfz Stellen ({datetime.now().strftime('%d.%m')})"
         msg.attach(MIMEText(html, "html", "utf-8"))
         server = smtplib.SMTP_SSL(smtp_config["host"], smtp_config["port"])
         server.login(smtp_config["user"], smtp_config["password"])
@@ -291,7 +310,7 @@ def tages_report_senden(gesendete, bereit, smtp_config):
 
 def main():
     print(f"\n{'='*60}")
-    print(f"🤖 BOT gestartet – {datetime.now().strftime('%d.%m.%Y %H:%M')}")
+    print(f"🤖 AZUBIBOT gestartet – {datetime.now().strftime('%d.%m.%Y %H:%M')}")
     print(f"{'='*60}\n")
     smtp_config = {
         "host": os.environ.get("SMTP_HOST", "smtp.gmail.com"),
